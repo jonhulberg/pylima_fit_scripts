@@ -30,7 +30,8 @@ def main(general_path,
          event_name_,
          pylima_data_folder_,
          satellite_directory_,
-         number_of_cores_=5):
+         number_of_cores_=5,
+         ld_a1s=[0.56,0.56,0.56]):
     start = time.time()
 
     event_path = f'{general_path}/{event_name_}'
@@ -82,12 +83,17 @@ def main(general_path,
     telescope_3.spacecraft_name = 'Roman'
     telescope_3.spacecraft_positions['photometry'] = t3_ephem[['time','RA', 'Dec', 'dist']].values
 
+    telescope_1.ld_a1 = ld_a1s[0]
+    telescope_2.ld_a1 = ld_a1s[1]
+    telescope_3.ld_a1 = ld_a1s[2]
+
     your_event.telescopes.append(telescope_1)
     your_event.telescopes.append(telescope_2)
     your_event.telescopes.append(telescope_3)
     your_event.find_survey('RomanW146')
     your_event.check_event()
-    print(telescope_1.bad_data)
+    print(telescope_1.ld_a1,telescope_2.ld_a1,telescope_3.ld_a1)
+    #print(telescope_1.bad_data)
     pylima_event_path =f'{pylima_data_folder_}/{event_name_}'
     os.mkdir(pylima_event_path)
     # First do DE Fits + grad for no PLX s ge le 1
@@ -100,7 +106,7 @@ def main(general_path,
                               max_iteration=10000, display_progress=True, loss_function='chi2')
     # my_fit.fit_parameters['t0'][1] = [2456840.7437551-100, 22456840.7437551+100]
     DE_fit_ge1.fit_parameters['u0'][1] = [0, 3]  # PyLima has a short limit for u0
-    DE_fit_ge1.fit_parameters['log_tE'][1] = [np.log10(0.01), np.log10(500)]
+    DE_fit_ge1.fit_parameters['log_tE'][1] = [np.log10(0.1), np.log10(800)]
     DE_fit_ge1.fit_parameters['log_rho'][1] = [np.log10(1.0E-7), np.log10(1.)]
     DE_fit_ge1.fit_parameters['log_separation'][1] = [np.log10(1), np.log10(5)]
     DE_fit_ge1.fit_parameters['log_mass_ratio'][1] = [-7., 0.]
@@ -113,7 +119,7 @@ def main(general_path,
 
     gradient_fit_ge1 = TRF_fit.TRFfit(FSBL_noPLX, loss_function='chi2')
     gradient_fit_ge1.fit_parameters['u0'][1] = [0, 3]  # PyLima has a short limit for u0
-    gradient_fit_ge1.fit_parameters['log_tE'][1] = [np.log10(0.01), np.log10(500)]
+    gradient_fit_ge1.fit_parameters['log_tE'][1] = [np.log10(0.1), np.log10(800)]
     gradient_fit_ge1.fit_parameters['log_rho'][1] = [np.log10(1.0E-7), np.log10(1.)]
     gradient_fit_ge1.fit_parameters['log_separation'][1] = [np.log10(1.), np.log10(5.)]
     gradient_fit_ge1.fit_parameters['log_mass_ratio'][1] = [-7., 0.]
@@ -139,7 +145,7 @@ def main(general_path,
                               max_iteration=10000, display_progress=True, loss_function='chi2')
     # my_fit.fit_parameters['t0'][1] = [2456840.7437551-100, 22456840.7437551+100]
     DE_fit_le1.fit_parameters['u0'][1] = [0, 3]  # PyLima has a short limit for u0
-    DE_fit_le1.fit_parameters['log_tE'][1] = [np.log10(0.01), np.log10(500)]
+    DE_fit_le1.fit_parameters['log_tE'][1] = [np.log10(0.1), np.log10(800)]
     DE_fit_le1.fit_parameters['log_rho'][1] = [np.log10(1.0E-7), np.log10(1.)]
     DE_fit_le1.fit_parameters['log_separation'][1] = [np.log10(0.01), np.log10(1)]
     DE_fit_le1.fit_parameters['log_mass_ratio'][1] = [-7., 0.]
@@ -152,7 +158,7 @@ def main(general_path,
 
     gradient_fit_le1 = TRF_fit.TRFfit(FSBL_noPLX, loss_function='chi2')
     gradient_fit_le1.fit_parameters['u0'][1] = [0, 3]  # PyLima has a short limit for u0
-    gradient_fit_le1.fit_parameters['log_tE'][1] = [np.log10(0.01), np.log10(500)]
+    gradient_fit_le1.fit_parameters['log_tE'][1] = [np.log10(0.1), np.log10(800)]
     gradient_fit_le1.fit_parameters['log_rho'][1] = [np.log10(1.0E-7), np.log10(1.)]
     gradient_fit_le1.fit_parameters['log_separation'][1] =  [np.log10(0.01), np.log10(1)]
     gradient_fit_le1.fit_parameters['log_mass_ratio'][1] = [-7., 0.]
@@ -176,11 +182,11 @@ def main(general_path,
     ref_time = gradient_fit_ge1.fit_results['best_model'][0]
     FSBL_PLX = FSBL_model.FSBLmodel(your_event, parallax=['Full', ref_time], orbital_motion=['None', 0.0],
                                       fancy_parameters=pyLIMA_fancy_parameters.StandardFancyParameters())
-
+    print(ref_time)
     # check +u0 +alpha
     gradient_fit_ge1_PLX_pos = TRF_fit.TRFfit(FSBL_PLX, loss_function='chi2')
     gradient_fit_ge1_PLX_pos.fit_parameters['u0'][1] = [0, 3]  # PyLima has a short limit for u0
-    gradient_fit_ge1_PLX_pos.fit_parameters['log_tE'][1] = [np.log10(0.01), np.log10(500)]
+    gradient_fit_ge1_PLX_pos.fit_parameters['log_tE'][1] = [np.log10(0.1), np.log10(800)]
     gradient_fit_ge1_PLX_pos.fit_parameters['log_rho'][1] = [np.log10(1.0E-7), np.log10(1.)]
     gradient_fit_ge1_PLX_pos.fit_parameters['log_separation'][1] = [np.log10(1.), np.log10(5.)]
     gradient_fit_ge1_PLX_pos.fit_parameters['log_mass_ratio'][1] = [-7., 0.]
@@ -205,14 +211,14 @@ def main(general_path,
     # check -u0 -alpha
     gradient_fit_ge1_PLX_neg = TRF_fit.TRFfit(FSBL_PLX, loss_function='chi2')
     gradient_fit_ge1_PLX_neg.fit_parameters['u0'][1] = [-3, 0]  # PyLima has a short limit for u0
-    gradient_fit_ge1_PLX_neg.fit_parameters['log_tE'][1] = [np.log10(0.01), np.log10(500)]
+    gradient_fit_ge1_PLX_neg.fit_parameters['log_tE'][1] = [np.log10(0.1), np.log10(800)]
     gradient_fit_ge1_PLX_neg.fit_parameters['log_rho'][1] = [np.log10(1.0E-7), np.log10(1.)]
     gradient_fit_ge1_PLX_neg.fit_parameters['log_separation'][1] = [np.log10(1.), np.log10(5.)]
     gradient_fit_ge1_PLX_neg.fit_parameters['log_mass_ratio'][1] = [-7., 0.]
     gradient_fit_ge1_PLX_neg.fit_parameters['alpha'][1] = [-np.pi, np.pi]
     gradient_fit_ge1_PLX_neg.fit_parameters['piEN'][1] = [-1., 1.]
     gradient_fit_ge1_PLX_neg.fit_parameters['piEE'][1] = [-1., 1.]
-    initial_condition = np.concatenate((gradient_fit_ge1.fit_results['best_model'][0:7], [0, 0]))
+    initial_condition = np.concatenate((gradient_fit_ge1.fit_results['best_model'][0:7],[0,0]))
     # u0 -> -u0
     # alpha -> -alpha
     initial_condition[1] = -initial_condition[1]
@@ -236,14 +242,14 @@ def main(general_path,
     # check +u0 +alpha
     gradient_fit_le1_PLX_pos = TRF_fit.TRFfit(FSBL_PLX, loss_function='chi2')
     gradient_fit_le1_PLX_pos.fit_parameters['u0'][1] = [0, 3]  # PyLima has a short limit for u0
-    gradient_fit_le1_PLX_pos.fit_parameters['log_tE'][1] = [np.log10(0.01), np.log10(500)]
+    gradient_fit_le1_PLX_pos.fit_parameters['log_tE'][1] = [np.log10(0.1), np.log10(800)]
     gradient_fit_le1_PLX_pos.fit_parameters['log_rho'][1] = [np.log10(1.0E-7), np.log10(1.)]
     gradient_fit_le1_PLX_pos.fit_parameters['log_separation'][1] = [np.log10(0.01), np.log10(1.)]
     gradient_fit_le1_PLX_pos.fit_parameters['log_mass_ratio'][1] = [-7., 0.]
     gradient_fit_le1_PLX_pos.fit_parameters['alpha'][1] = [-np.pi, np.pi]
     gradient_fit_le1_PLX_pos.fit_parameters['piEN'][1] = [-1., 1.]
     gradient_fit_le1_PLX_pos.fit_parameters['piEE'][1] = [-1., 1.]
-    initial_condition = np.concatenate((gradient_fit_le1.fit_results['best_model'][0:7], [0, 0]))
+    initial_condition = np.concatenate((gradient_fit_le1.fit_results['best_model'][0:7],[0,0]))
     gradient_fit_le1_PLX_pos.model_parameters_guess = initial_condition
     gradient_fit_le1_PLX_pos.fit()
     # print fit_results to a file
@@ -263,14 +269,14 @@ def main(general_path,
     # check -u0 -alpha
     gradient_fit_le1_PLX_neg = TRF_fit.TRFfit(FSBL_PLX, loss_function='chi2')
     gradient_fit_le1_PLX_neg.fit_parameters['u0'][1] = [-3, 0]  # PyLima has a short limit for u0
-    gradient_fit_le1_PLX_neg.fit_parameters['log_tE'][1] = [np.log10(0.01), np.log10(500)]
+    gradient_fit_le1_PLX_neg.fit_parameters['log_tE'][1] = [np.log10(0.1), np.log10(800)]
     gradient_fit_le1_PLX_neg.fit_parameters['log_rho'][1] = [np.log10(1.0E-7), np.log10(1.)]
     gradient_fit_le1_PLX_neg.fit_parameters['log_separation'][1] = [np.log10(0.01), np.log10(1.)]
     gradient_fit_le1_PLX_neg.fit_parameters['log_mass_ratio'][1] = [-7., 0.]
     gradient_fit_le1_PLX_neg.fit_parameters['alpha'][1] = [-np.pi, np.pi]
     gradient_fit_le1_PLX_neg.fit_parameters['piEN'][1] = [-1., 1.]
     gradient_fit_le1_PLX_neg.fit_parameters['piEE'][1] = [-1., 1.]
-    initial_condition = np.concatenate((gradient_fit_le1.fit_results['best_model'][0:7], [0, 0]))
+    initial_condition = np.concatenate((gradient_fit_le1.fit_results['best_model'][0:7],[0,0]))
     # u0 -> -u0
     # alpha -> -alpha
     initial_condition[1] = -initial_condition[1]
@@ -300,9 +306,10 @@ if __name__ == '__main__':
     os.environ["NUMEXPR_NUM_THREADS"] = "1"
 
     event_name = sys.argv[1]
-    number_of_process = 10
+    number_of_process =4
     general_path = 'C:/Users/Trans/pylima_modeling/sample_rtmodel_v2.4/sample_rtmodel_v2.4'
     dataset_list = ['RomanW146sat1.dat', 'RomanZ087sat2.dat', 'RomanK213sat3.dat']
+    ld_a1s = a1_list = [0.33, 0.4534, 0.2517]
     # where the data in pylima format will be saved
     pylima_data_folder = 'C:/Users/Trans/pylima_modeling/modeling_results'
     satellite_directory = 'C:/Users/Trans/pylima_modeling/satellitedir/satellitedir'
@@ -311,7 +318,8 @@ if __name__ == '__main__':
          dataset_list=dataset_list,
          pylima_data_folder_=pylima_data_folder,
          satellite_directory_=satellite_directory,
-         number_of_cores_=number_of_process)
+         number_of_cores_=number_of_process,
+         ld_a1s=ld_a1s)
 
 
 
